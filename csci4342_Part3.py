@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """
 Student Name: Keith Neill
 Program Name: Interpreter Project Part 3
@@ -9,6 +11,7 @@ import sys
 import re
 from dataclasses import dataclass
 from typing import Callable, NoReturn, Union
+
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,7 @@ class VariableDeclaration:
 @dataclass(frozen=True)
 class Block:
     
-    variable: Variable
+    var: list
     procedure: ProcedureDeclaration
     statement: Statement
     #endofClass"Block"
@@ -145,9 +148,9 @@ def factor():
             sys.exit(1)
 
     if lexeme_tokens[i] == "Integer Token" or lexeme_tokens[i] == "Boolean Token":
-        
+        value = lexemes[i]
         i = i+1 # <constant>
-        return lexemes[i]
+        return value
     
     elif lexemes[i] == "not":
         
@@ -491,7 +494,8 @@ def variable_declarition_part():
             sys.exit(1)
         if lexeme_tokens[i] != "Identifier Token":
             more_variable_declaritions = False
-        
+
+        print(declarations)
     return declarations
     
     
@@ -499,10 +503,10 @@ def variable_declarition_part():
 # <block>
 def block():
     
-    variable = variable_declarition_part()
+    var = variable_declarition_part()
     procedure = procedure_declaration_part()
     statement = statement_part()
-    return Block(variable, procedure, statement)
+    return Block(var, procedure, statement)
 
 
 # <program>
@@ -525,13 +529,49 @@ def program():
             print("Error: There cannot be anything after the last 'end' in the program.")
         else:
             print("Parse successful.")
-        return Program(id, block)
+        return Program(id, b)
 
     else:
         print("Error: expected 'program', found'" ,lexemes[i], "'instead")
         sys.exit(1)
 
      
+
+# Functions for executing the program
+def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: dict, statementsList: Compound):
+    for statement in statementsList:
+        if isinstance(statement, Assignment):
+            execute_assignment_statement(identifiersAndValues, variablesAndTypes, statement)
+            print(identifiersAndValues)
+        if isinstance(statement, Compound):
+            execute_compound_statement(identifiersAndValues, variablesAndTypes, statement.statements)
+        if isinstance(statement, ReadStatement):
+            execute_read_statement(identifiersAndValues, statement)
+            print(identifiersAndValues)
+        if isinstance(statement, WriteStatement):
+            print("Write Statement")
+        if isinstance(statement, IfStatement):
+            print("if-statements are not implemented yet.")
+            sys.exit(1)
+        if isinstance(statement, WhileStatement):
+            print("while-statements are not implemented yet.")
+            sys.exit(1)
+
+# execute read statement
+def execute_read_statement(identifiersAndValues: dict, statement: ReadStatement):
+    value = input("Enter a value: ")
+    identifiersAndValues[statement.target.identifier] = value
+
+# Execute Assignment Statement
+def execute_assignment_statement(identifiersAndValues: dict, variablesAndTypes: dict, statement: Assignment):
+    expression = statement.value
+    print(expression)
+    if isinstance(expression, BinaryOperation):
+        print("Expression is a binary operation")
+    else:
+        identifiersAndValues[statement.target.identifier] = expression
+
+
 
 if len(sys.argv) != 2:
     print("Invalid number of arguments. You must specify a file for the input.")
@@ -586,9 +626,34 @@ for lexeme in lexemes:
         print(lexeme, "is not associated with a valid token.")
         sys.exit(1)
 
+
+# Program Execution
 # time to put the input through the grammar using the tokens and the lexemes list
 i = 0 # start at position 0 in the lists
 pr = program()
 pid = pr.identifier.identifier
-print("", pid)
+#print("", pid)
+b = pr.block
+varianle = len(pr.block.var[0])
+print(varianle)
 
+print(b.var[0][0].name)
+
+# dictionary that holds variable and type
+# storage
+variablesAndTypes = {}
+
+for i in range(len(b.var)):
+    for j in range(len(b.var[i])):
+        variablesAndTypes[b.var[i][j].name.identifier] = b.var[i][j].type
+
+print(variablesAndTypes)
+
+statementsList = b.statement.statements
+print(statementsList)
+
+# dictionary that holds identifier with value
+# memory
+identifiersAndValues = {}
+
+execute_compound_statement(identifiersAndValues, variablesAndTypes, statementsList)
