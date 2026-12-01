@@ -9,6 +9,7 @@ Description: This program reads a file with SFAscal code and displays the type o
 
 import sys
 import re
+import operator
 from dataclasses import dataclass
 from typing import Callable, NoReturn, Union
 
@@ -557,17 +558,43 @@ def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: di
             print("while-statements are not implemented yet.")
             sys.exit(1)
 
+
+# Execute Binary Operation
+def execute_binary_operation(identifiersAndValues: dict, variablesAndTypes: dict, statement: BinaryOperation):
+    print(statement)
+    # if/else statements for operators
+    if isinstance(statement.right, str):
+        if statement.right == "true" or statement.right == "false":
+            if isinstance(statement.left, BinaryOperation):
+                return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), bool(statement.right))
+            else:
+                return OPERATIONS[statement.operator](statement.left.identifier, bool(statement.right))
+        else:
+            if isinstance(statement.left, BinaryOperation):
+                return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), int(statement.right))
+            else:
+                 return OPERATIONS[statement.operator](int(statement.left.identifier), int(statement.right))
+    else:
+        if isinstance(statement.left, BinaryOperation):
+            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), identifiersAndValues[statement.right.identifier])
+        else:
+            return OPERATIONS[statement.operator](statement.left.identifier, identifiersAndValues[statement.right.identifier])
+
+
+   
+
 # execute read statement
 def execute_read_statement(identifiersAndValues: dict, statement: ReadStatement):
     value = input("Enter a value: ")
-    identifiersAndValues[statement.target.identifier] = value
+    identifiersAndValues[statement.target.identifier] = int(value)
 
 # Execute Assignment Statement
 def execute_assignment_statement(identifiersAndValues: dict, variablesAndTypes: dict, statement: Assignment):
     expression = statement.value
     print(expression)
     if isinstance(expression, BinaryOperation):
-        print("Expression is a binary operation")
+       answer = execute_binary_operation(identifiersAndValues,variablesAndTypes, expression)
+       print(answer)
     else:
         identifiersAndValues[statement.target.identifier] = expression
 
@@ -628,6 +655,39 @@ for lexeme in lexemes:
 
 
 # Program Execution
+
+def integer_division(left: int, right: int) -> int:
+    """Return what `div` computes: the integer quotient, truncated
+    toward zero.
+
+    Python's `//` rounds down instead, which gives a different answer
+    when exactly one operand is negative: `-7 // 2` is `-4`, but
+    "( 0 - 7 ) div 2" is -3 in SFAscal.  So divide the magnitudes and
+    then restore the sign.
+    """
+    quotient = abs(left) // abs(right)
+
+    if (left < 0) != (right < 0):
+        return -quotient
+
+    return quotient
+
+OPERATIONS: dict[str, Callable[[object, object], object]] = {
+    "+":   operator.add,
+    "-":   operator.sub,
+    "*":   operator.mul,
+    "div": integer_division,
+    "and": lambda left, right: left and right,
+    "or":  lambda left, right: left or right,
+    "=":   operator.eq,
+    "<>":  operator.ne,
+    "<":   operator.lt,
+    "<=":  operator.le,
+    ">=":  operator.ge,
+    ">":   operator.gt,
+}
+
+
 # time to put the input through the grammar using the tokens and the lexemes list
 i = 0 # start at position 0 in the lists
 pr = program()
