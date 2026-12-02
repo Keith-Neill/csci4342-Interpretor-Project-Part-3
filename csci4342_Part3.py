@@ -149,7 +149,10 @@ def factor():
             sys.exit(1)
 
     if lexeme_tokens[i] == "Integer Token" or lexeme_tokens[i] == "Boolean Token":
-        value = lexemes[i]
+        if lexeme_tokens[i] == "Integer Token":
+            value = int(lexemes[i])
+        else:
+            value = bool(lexemes[i])
         i = i+1 # <constant>
         return value
     
@@ -562,23 +565,51 @@ def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: di
 # Execute Binary Operation
 def execute_binary_operation(identifiersAndValues: dict, variablesAndTypes: dict, statement: BinaryOperation):
     print(statement)
-    # if/else statements for operators
-    if isinstance(statement.right, str):
-        if statement.right == "true" or statement.right == "false":
-            if isinstance(statement.left, BinaryOperation):
-                return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), bool(statement.right))
-            else:
-                return OPERATIONS[statement.operator](statement.left.identifier, bool(statement.right))
+
+    if isinstance(statement.left, BinaryOperation):
+        if isinstance(statement.right, int) or isinstance(statement.right, bool):
+            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), statement.right)
         else:
-            if isinstance(statement.left, BinaryOperation):
-                return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), int(statement.right))
-            else:
-                 return OPERATIONS[statement.operator](int(statement.left.identifier), int(statement.right))
-    else:
-        if isinstance(statement.left, BinaryOperation):
             return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), identifiersAndValues[statement.right.identifier])
+    else:
+        if (isinstance(statement.right, int) or isinstance(statement.right, bool)) and (isinstance(statement.left, int) or isinstance(statement.left, bool)):
+            return OPERATIONS[statement.operator](statement.left, statement.right)
+        elif isinstance(statement.right, int) or isinstance(statement.right, bool):
+            return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], statement.right)
         else:
-            return OPERATIONS[statement.operator](statement.left.identifier, identifiersAndValues[statement.right.identifier])
+            return OPERATIONS[statement.operator](statement.left, identifiersAndValues[statement.right.identifier])
+            
+                
+    
+   #''' if isinstance(statement.right, str):
+    #    if statement.right == "true" or statement.right == "false":
+     #       if isinstance(statement.left, BinaryOperation):
+      #          return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), bool(statement.right))
+       #     else:
+        #        if isinstance(statement.left, str):
+         #           return OPERATIONS[statement.operator](bool(statement.left.identifier), bool(statement.right))
+          #      else:
+           #         return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], bool(statement.right))
+        #else:
+         #   if isinstance(statement.left, BinaryOperation):
+          #      return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), int(statement.right))
+           # else:
+            #     if isinstance(statement.left, str):
+             #        return OPERATIONS[statement.operator](int(statement.left), int(statement.right))
+              #   else:
+               #      return OPERATIONS[statement.operator](identifiersAndValues(statement.left.identifier), int(statement.right))
+    #else:
+     #   if isinstance(statement.left, BinaryOperation):
+      #      return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), identifiersAndValues[statement.right.identifier])
+       # else:
+        #    if isinstance(statement.left, str):
+         #       if statement.left == "true" or statement.left == "false":
+          #          return OPERATIONS[statement.operator](bool(statement.left), identifiersAndValues[statement.right.identifier])
+           #     else:
+            #        return OPERATIONS[statement.operator](int(statement.left), identifiersAndValues[statement.right.identifier])
+            #else:
+             #   return OPERATIONS[statement.operator](identifiersAndValues(statement.left.identifier), identifiersAndValues[statement.right.identifier])
+        #'''
 
 
    
