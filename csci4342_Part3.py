@@ -19,7 +19,9 @@ from typing import Callable, NoReturn, Union
 class Variable:
     identifier: int | bool | str
 
-
+@dataclass(frozen=True)
+class Not:
+    identifier: Expression
 
 @dataclass(frozen=True)
 class BinaryOperation:
@@ -115,7 +117,7 @@ class ReadStatement:
 
 
 # The kinds of node an expression can be.
-Expression = Union[Variable, BinaryOperation]
+Expression = Union[Variable, BinaryOperation, Not]
 
 Statement = Union[Assignment, ProcedureBlock, Compound, IfStatement,
                   WhileStatement, ReadStatement, WriteStatement]
@@ -159,6 +161,7 @@ def factor():
     elif lexemes[i] == "not":
         
         i = i+1 # consume "not"
+        #return Not(factor())
         return factor()
     elif lexeme_tokens[i] == "Identifier Token":
         return identifier()
@@ -545,7 +548,7 @@ def program():
 def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: dict, statementsList: Compound):
     for statement in statementsList:
         if isinstance(statement, Assignment):
-            execute_assignment_statement(identifiersAndValues, variablesAndTypes, statement)
+            execute_assignment_statement(identifiersAndValues, statement)
             print(identifiersAndValues)
         if isinstance(statement, Compound):
             execute_compound_statement(identifiersAndValues, variablesAndTypes, statement.statements)
@@ -553,7 +556,7 @@ def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: di
             execute_read_statement(identifiersAndValues, statement)
             print(identifiersAndValues)
         if isinstance(statement, WriteStatement):
-            print("Write Statement")
+            execute_write(identifiersAndValues, statement)
         if isinstance(statement, IfStatement):
             print("if-statements are not implemented yet.")
             sys.exit(1)
@@ -563,21 +566,28 @@ def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: di
 
 
 # Execute Binary Operation
-def execute_binary_operation(identifiersAndValues: dict, variablesAndTypes: dict, statement: BinaryOperation):
-    print(statement)
+def execute_binary_operation(identifiersAndValues: dict, statement: BinaryOperation):
+
 
     if isinstance(statement.left, BinaryOperation):
         if isinstance(statement.right, int) or isinstance(statement.right, bool):
-            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), statement.right)
+            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, statement.left), statement.right)
         else:
-            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), identifiersAndValues[statement.right.identifier])
+            return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, statement.left), identifiersAndValues[statement.right.identifier])
+    elif isinstance(statement.right, BinaryOperation):
+        if isinstance(statement.left, int) or isinstance(statement.left, bool):
+            return OPERATIONS[statement.operator](statement.left, execute_binary_operation(identifiersAndValues, statement.right))
+        else:
+            return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], execute_binary_operation(identifiersAndValues, statement.right))
     else:
         if (isinstance(statement.right, int) or isinstance(statement.right, bool)) and (isinstance(statement.left, int) or isinstance(statement.left, bool)):
             return OPERATIONS[statement.operator](statement.left, statement.right)
         elif isinstance(statement.right, int) or isinstance(statement.right, bool):
             return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], statement.right)
-        else:
+        elif isinstance(statement.left, int) or isinstance(statement.left, bool):
             return OPERATIONS[statement.operator](statement.left, identifiersAndValues[statement.right.identifier])
+        else:
+            return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], identifiersAndValues[statement.right.identifier])
             
                 
     
@@ -620,16 +630,34 @@ def execute_read_statement(identifiersAndValues: dict, statement: ReadStatement)
     identifiersAndValues[statement.target.identifier] = int(value)
 
 # Execute Assignment Statement
-def execute_assignment_statement(identifiersAndValues: dict, variablesAndTypes: dict, statement: Assignment):
+def execute_assignment_statement(identifiersAndValues: dict, statement: Assignment):
     expression = statement.value
-    print(expression)
+
     if isinstance(expression, BinaryOperation):
-       answer = execute_binary_operation(identifiersAndValues,variablesAndTypes, expression)
-       print(answer)
+        answer = execute_binary_operation(identifiersAndValues, expression)
+        identifiersAndValues[statement.target.identifier] = answer
+        
     else:
         identifiersAndValues[statement.target.identifier] = expression
 
+# write-statement
+def execute_write(identifiersAndValues: dict, statement: WriteStatement):
+    expression = statement.value
+    if isinstance(expression, BinaryOperation):
+        value = execute_binary_operation(identifiersAndValues, expression)
+    else:
+        value = identifiersAndValues[expression.identifier]
 
+    # make sure that the boolean values are printed according to SFAscal's grammar and syntax
+    # ints can be printed the way they already are
+    if str(value) == ("True"):
+        print("true")
+    elif str(value) == ("False"):
+        print("false")
+    elif value < 0:
+        print("0 - ", abs(value))
+    else:
+        print(value)
 
 if len(sys.argv) != 2:
     print("Invalid number of arguments. You must specify a file for the input.")
