@@ -3,8 +3,9 @@ from __future__ import annotations
 """
 Student Name: Keith Neill
 Program Name: Interpreter Project Part 3
-Description: This program reads a file with SFAscal code and displays the type of token associated with each lexeme. 
-             This program displays the output as lexeme : token name. for example, the output “x : Identifier Token” tells the user that the lexeme, x, is an identifier token.  
+Description: This program reads a file with SFAscal code and figures out the type of token associated with each lexeme. 
+             This program then uses the SFAscal grammar to figure out whether the input file has a legal SFAscal program. 
+             Once the parsing process is done, this program interprets the SFAscal program and displays the output.  
 """
 
 import sys
@@ -39,7 +40,7 @@ class Assignment:
 
     target: Variable
     value: Expression
-    #line:int
+    
     #endofClass"Assignment"
 
 
@@ -48,7 +49,7 @@ class Compound:
     """begin<statement>{;<statement>}end"""
 
     statements: list[Statement]
-    #line: int
+    
     #endofClass"Compound"
  
 @dataclass(frozen=True)
@@ -477,13 +478,6 @@ def variable_declarition_part():
         # if the current lexeme isn't i, go back to block() function. <variable declaration part> -> empty string
         return 
     
-    """
-    if lexemes[i] == ";":
-        i = i+1 # consume ";"
-    else:
-        print("Error: Expected a ';', got", lexemes[i], "instead")
-        sys.exit(1)
-    """
     declarations = []
 
     if lexeme_tokens[i] == "Identifier Token":
@@ -502,7 +496,6 @@ def variable_declarition_part():
         if lexeme_tokens[i] != "Identifier Token":
             more_variable_declaritions = False
 
-        print(declarations)
     return declarations
     
     
@@ -532,11 +525,12 @@ def program():
 
         if i > len(lexemes) - 1:
             print("Error: Expect '.' after last 'end'.")
+            sys.exit(1)
         elif lexemes[i] != "." or i < len(lexemes) - 1:
             print("Error: There cannot be anything after the last 'end' in the program.")
+            sys.exit(1)
         else:
-            print("Parse successful.")
-        return Program(id, b)
+            return Program(id, b)
 
     else:
         print("Error: expected 'program', found'" ,lexemes[i], "'instead")
@@ -549,12 +543,10 @@ def execute_compound_statement(identifiersAndValues: dict, variablesAndTypes: di
     for statement in statementsList:
         if isinstance(statement, Assignment):
             execute_assignment_statement(identifiersAndValues, statement)
-            print(identifiersAndValues)
         if isinstance(statement, Compound):
             execute_compound_statement(identifiersAndValues, variablesAndTypes, statement.statements)
         if isinstance(statement, ReadStatement):
             execute_read_statement(identifiersAndValues, statement)
-            print(identifiersAndValues)
         if isinstance(statement, WriteStatement):
             execute_write(identifiersAndValues, statement)
         if isinstance(statement, IfStatement):
@@ -589,40 +581,6 @@ def execute_binary_operation(identifiersAndValues: dict, statement: BinaryOperat
         else:
             return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], identifiersAndValues[statement.right.identifier])
             
-                
-    
-   #''' if isinstance(statement.right, str):
-    #    if statement.right == "true" or statement.right == "false":
-     #       if isinstance(statement.left, BinaryOperation):
-      #          return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), bool(statement.right))
-       #     else:
-        #        if isinstance(statement.left, str):
-         #           return OPERATIONS[statement.operator](bool(statement.left.identifier), bool(statement.right))
-          #      else:
-           #         return OPERATIONS[statement.operator](identifiersAndValues[statement.left.identifier], bool(statement.right))
-        #else:
-         #   if isinstance(statement.left, BinaryOperation):
-          #      return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), int(statement.right))
-           # else:
-            #     if isinstance(statement.left, str):
-             #        return OPERATIONS[statement.operator](int(statement.left), int(statement.right))
-              #   else:
-               #      return OPERATIONS[statement.operator](identifiersAndValues(statement.left.identifier), int(statement.right))
-    #else:
-     #   if isinstance(statement.left, BinaryOperation):
-      #      return OPERATIONS[statement.operator](execute_binary_operation(identifiersAndValues, variablesAndTypes, statement.left), identifiersAndValues[statement.right.identifier])
-       # else:
-        #    if isinstance(statement.left, str):
-         #       if statement.left == "true" or statement.left == "false":
-          #          return OPERATIONS[statement.operator](bool(statement.left), identifiersAndValues[statement.right.identifier])
-           #     else:
-            #        return OPERATIONS[statement.operator](int(statement.left), identifiersAndValues[statement.right.identifier])
-            #else:
-             #   return OPERATIONS[statement.operator](identifiersAndValues(statement.left.identifier), identifiersAndValues[statement.right.identifier])
-        #'''
-
-
-   
 
 # execute read statement
 def execute_read_statement(identifiersAndValues: dict, statement: ReadStatement):
@@ -654,8 +612,6 @@ def execute_write(identifiersAndValues: dict, statement: WriteStatement):
         print("true")
     elif str(value) == ("False"):
         print("false")
-    elif value < 0:
-        print("0 - ", abs(value))
     else:
         print(value)
 
@@ -751,12 +707,7 @@ OPERATIONS: dict[str, Callable[[object, object], object]] = {
 i = 0 # start at position 0 in the lists
 pr = program()
 pid = pr.identifier.identifier
-#print("", pid)
 b = pr.block
-varianle = len(pr.block.var[0])
-print(varianle)
-
-print(b.var[0][0].name)
 
 # dictionary that holds variable and type
 # storage
@@ -766,10 +717,8 @@ for i in range(len(b.var)):
     for j in range(len(b.var[i])):
         variablesAndTypes[b.var[i][j].name.identifier] = b.var[i][j].type
 
-print(variablesAndTypes)
 
 statementsList = b.statement.statements
-print(statementsList)
 
 # dictionary that holds identifier with value
 # memory
